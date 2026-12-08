@@ -4,6 +4,9 @@ import com.demo.bookstore_app.models.Book;
 import com.demo.bookstore_app.repositories.BookRepository;
 import com.demo.bookstore_app.services.BookService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 
@@ -21,11 +24,35 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.junit.jupiter.api.Assertions.*;
 
 
 @ExtendWith(MockitoExtension.class)
 public class BookServiceTest {
+
+   @ParameterizedTest
+   @NullSource
+   @ValueSource(longs = -1L)
+   void rejectsInvalidIds(Long id) {
+       assertEquals("Invalid ID!", assertThrows(Exception.class, () -> bookService.getBookById(id)).getMessage());
+       assertEquals("Invalid ID!", assertThrows(Exception.class, () -> bookService.deleteBook(id)).getMessage());
+       verifyNoInteractions(bookRepository);
+   }
+
+   @Test
+   void rejectsNullRepositoryResult() {
+       when(bookRepository.findAll()).thenReturn(null);
+       assertEquals("Cannot find any book!", assertThrows(Exception.class, bookService::getAllBooks).getMessage());
+   }
+
+   @Test
+   void reportsRepositoryFailureWhenDeleting() {
+       doThrow(new IllegalStateException("Database unavailable")).when(bookRepository).deleteById(1L);
+       assertEquals("Error while deleting book in database!",
+               assertThrows(Exception.class, () -> bookService.deleteBook(1L)).getMessage());
+   }
 
 
    @Mock
